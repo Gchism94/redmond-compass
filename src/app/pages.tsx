@@ -17,6 +17,7 @@ const CANONICAL = new Set([
   "/events",
   "/community",
   "/resources",
+  "/discovery",
   "/saved",
   "/account",
   "/login",
