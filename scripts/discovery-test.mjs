@@ -172,7 +172,7 @@ async function openPage(context, width) {
         headers: { "access-control-allow-origin": "*" }, contentType: "application/json", body: JSON.stringify(response) });
     }
     if (url === artwork && !brokenArtwork) return request.respond({ contentType: "image/png", body: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=", "base64",
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGMwSgn4DwADmAHmKeM4/AAAAABJRU5ErkJggg==", "base64",
     ) });
     return url.startsWith(`${base}/`) ? request.continue() : request.abort();
   });
