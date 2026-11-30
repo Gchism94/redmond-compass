@@ -143,7 +143,16 @@ async function openPage(context, width) {
   await page.setViewport({ width, height: 844, isMobile: width < 800, hasTouch: width < 800 });
   await page.emulateTimezone("America/New_York");
   await page.evaluateOnNewDocument((now, start) => {
-    Date.now = () => now;
+    // Both the curated Events screen and Discovery must see the fixture clock.
+    const WallClock = Date;
+    window.Date = class extends WallClock {
+      constructor(...args) {
+        super(...(args.length ? args : [now]));
+      }
+      static now() {
+        return now;
+      }
+    };
     localStorage.setItem("rc.lang", "en");
     localStorage.setItem("rc.profile", JSON.stringify({ onboarded: true }));
     localStorage.setItem("rc.owner.v1", JSON.stringify({
@@ -171,7 +180,14 @@ async function openPage(context, width) {
 }
 
 const headings = (page) => page.$$eval("main ul > li h2", (nodes) => nodes.map((node) => node.textContent));
-const waitText = (page, text) => page.waitForFunction((value) => document.querySelector("main")?.innerText.includes(value), {}, text);
+async function waitText(page, text) {
+  try {
+    await page.waitForFunction((value) => document.querySelector("main")?.innerText.includes(value), {}, text);
+  } catch (cause) {
+    const shown = await page.evaluate(() => (document.querySelector("main")?.innerText ?? document.body.innerText).slice(0, 1_000));
+    throw new Error(`Expected ${JSON.stringify(text)} at ${page.url()}. Page text: ${shown}`, { cause });
+  }
+}
 const widths = (page) => page.$$eval("main ul > li", (nodes) => nodes.map((node) => node.getBoundingClientRect().width));
 const filter = (page, location) => page.select("main select", location);
 
