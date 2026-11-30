@@ -9,6 +9,7 @@ import type { LucideIcon } from "lucide-react";
 import { ScreenHeader } from "@/components/layout/ScreenHeader";
 import { SearchField, EmptyState, Skeleton, ErrorState } from "@/components";
 import { useResources } from "@/data/queries";
+import { DiscoveryLink } from "@/features/discovery/DiscoveryLink";
 import { telHref } from "@/lib/links";
 import { guideLink } from "@/lib/siteMode";
 import type { Resource, ResourceCategory } from "@/lib/types";
@@ -62,6 +63,7 @@ export function ResourcesScreen() {
     <div className="pb-4">
       <ScreenHeader title={t("home.resources")} />
       <div className="px-4 pt-1">
+        <div className="mb-3"><DiscoveryLink services /></div>
         <SearchField value={text} onChange={setText} placeholder={t("resources.searchPlaceholder")} />
       </div>
 

@@ -8,18 +8,16 @@
 //
 //   node scripts/community-notices-test.mjs
 import { build } from "esbuild";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import puppeteer from "puppeteer-core";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const CHROME =
   process.env.PUPPETEER_EXECUTABLE_PATH || process.env.CHROME_PATH ||
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const PORT = 4482;
-const BASE = `http://localhost:${PORT}`;
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { console.log(`${c ? "PASS" : "FAIL"}  ${m}`); c ? pass++ : fail++; };
@@ -119,13 +117,13 @@ await build({
 writeFileSync(path.join(outdir, "index.html"),
   `<!doctype html><html><body><div id="root"></div><script type="module" src="/app.js"></script></body></html>`);
 
-const server = spawn("npx", ["--yes", "http-server", outdir, "-p", String(PORT), "-s"], { stdio: "ignore" });
-for (let i = 0; ; i++) {
-  try { await fetch(BASE); break } catch {
-    await new Promise((r) => setTimeout(r, 300));
-    if (i > 60) { server.kill(); throw new Error("harness did not start"); }
-  }
-}
+const server = createServer((request, response) => {
+  const script = request.url === "/app.js";
+  response.writeHead(200, { "Content-Type": script ? "text/javascript" : "text/html" });
+  response.end(readFileSync(path.join(outdir, script ? "app.js" : "index.html")));
+});
+await new Promise((resolve, reject) => server.listen(0, "127.0.0.1", resolve).once("error", reject));
+const BASE = `http://127.0.0.1:${server.address().port}`;
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new", args: ["--no-sandbox"] });
 
 async function load(qs = {}) {
@@ -266,7 +264,7 @@ const bodyText = (p) => p.evaluate(() => document.body.innerText);
 }
 
 await browser.close();
-server.kill();
+server.close();
 
 // ── 9. The SOURCE's own ordering ─────────────────────────────────────────────────────────
 // The screen tests inject their own source, so they prove the screen renders what it is

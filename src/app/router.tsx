@@ -25,6 +25,7 @@ const EventDetailScreen = named(() => import("@/features/events/EventDetailScree
 const CommunityScreen = named(() => import("@/features/community/CommunityScreen"), "CommunityScreen");
 const NewsArticleScreen = named(() => import("@/features/community/NewsArticleScreen"), "NewsArticleScreen");
 const ResourcesScreen = named(() => import("@/features/resources/ResourcesScreen"), "ResourcesScreen");
+const DiscoveryScreen = named(() => import("@/features/discovery/DiscoveryScreen"), "DiscoveryScreen");
 const SavedScreen = named(() => import("@/features/saved/SavedScreen"), "SavedScreen");
 const AccountScreen = named(() => import("@/features/account/AccountScreen"), "AccountScreen");
 const LoginScreen = named(() => import("@/features/account/LoginScreen"), "LoginScreen");
@@ -80,6 +81,7 @@ export const router = createBrowserRouter([
       { path: "/community", element: <CommunityScreen /> },
       { path: "/news/:slug", element: <NewsArticleScreen /> },
       { path: "/resources", element: <ResourcesScreen /> },
+      { path: "/discovery", element: <DiscoveryScreen /> },
       { path: "/saved", element: <SavedScreen /> },
       { path: "/account", element: <AccountScreen /> },
       { path: "/login", element: <LoginScreen /> },

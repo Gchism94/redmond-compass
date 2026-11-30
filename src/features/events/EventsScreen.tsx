@@ -7,6 +7,7 @@ import { useEvents } from "@/data/queries";
 import { eventGroup, eventGroupLabel, type EventGroup } from "@/lib/format";
 import { useI18n } from "@/i18n";
 import { useSession } from "@/features/account/session";
+import { DiscoveryLink } from "@/features/discovery/DiscoveryLink";
 import type { EventItem } from "@/lib/types";
 
 type Quick = "all" | "today" | "weekend" | "free";
@@ -59,6 +60,7 @@ export function EventsScreen() {
         }
       />
       <div className="px-4 pt-1">
+        <div className="mb-3"><DiscoveryLink /></div>
         <SearchField value={text} onChange={setText} placeholder={t("events.searchPlaceholder")} />
         {view === "list" && (
           <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
