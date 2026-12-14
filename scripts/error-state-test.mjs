@@ -301,7 +301,9 @@ async function submitFailingEvent(writeError) {
       Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v);
       el.dispatchEvent(new Event("input", { bubbles: true }));
     };
-    set("ev-date", "2026-12-01");
+    // Stay safely in the future in both the browser's and Compass's calendar.
+    const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    set("ev-date", nextWeek.toISOString().slice(0, 10));
     set("ev-start", "19:00");
   });
   await page.evaluate(() => {

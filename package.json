@@ -37,6 +37,8 @@
     "test:hours-parser": "node scripts/hours-parser-test.mjs",
     "test:links": "node scripts/link-format-test.mjs",
     "test:install": "node scripts/install-environment-test.mjs",
+    "test:discovery": "node scripts/discovery-test.mjs",
+    "test:discovery:ui": "node scripts/discovery-test.mjs --browser",
     "audit:business-parity": "node scripts/audit-business-parity.mjs"
   },
   "dependencies": {

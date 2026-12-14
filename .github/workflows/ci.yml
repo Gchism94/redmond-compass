@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Code and production bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies with bounded recovery
+        timeout-minutes: 5
+        run: node scripts/ci-install.mjs
+      - name: Lint and typecheck
+        run: |
+          npm run lint
+          npm run typecheck
+      - name: Verify Discovery contract and install recovery
+        run: |
+          npm run test:discovery
+          node --test scripts/ci-install.test.mjs
+      - name: Build and check the production bundle
+        env:
+          VITE_DATA_SOURCE: supabase
+          VITE_SUPABASE_URL: https://cipreviewplaceholder.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_ci_placeholder
+        run: |
+          npm run build
+          npm run check:bundle
+
+  browser:
+    name: App and Discovery browser tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies with bounded recovery
+        timeout-minutes: 5
+        run: node scripts/ci-install.mjs
+      - name: Locate runner Chrome
+        run: |
+          chrome="$(command -v google-chrome || command -v google-chrome-stable)"
+          "$chrome" --version
+          echo "PUPPETEER_EXECUTABLE_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Verify Discovery at phone and desktop widths
+        run: npm run test:discovery:ui
+      - name: Run existing app regression tests
+        run: npm test
