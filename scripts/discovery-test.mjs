@@ -55,7 +55,7 @@ if (!process.argv.includes("--browser")) {
   });
   const model = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`);
   const { parseDiscoverySnapshot, matchesCuratedEvent, matchesCuratedService, visibleDiscoveryEvent,
-    discoveryLocationFilter, discoveryArtwork, loadDiscoverySnapshot } = model;
+    discoveryCuratedState, discoveryLocationFilter, discoveryArtwork, loadDiscoverySnapshot } = model;
   const verified = parseDiscoverySnapshot(snapshot, fixedNow);
   const byId = (id) => verified.items.find((item) => item.id === id);
   assert.equal(verified.items.length, snapshot.items.length - 2);
@@ -78,6 +78,13 @@ if (!process.argv.includes("--browser")) {
   const multiDay = { ...byId("expired"), date_end: "2026-11-25" };
   assert.equal(visibleDiscoveryEvent(multiDay, Date.parse("2026-11-26T07:59:00Z")), true);
   assert.equal(visibleDiscoveryEvent(multiDay, Date.parse("2026-11-26T08:00:00Z")), false);
+
+  const reading = { data: undefined, isError: false, isPaused: false, isFetching: true };
+  assert.deepEqual(discoveryCuratedState(reading), { state: "loading" });
+  assert.deepEqual(discoveryCuratedState({ ...reading, isPaused: true }), { state: "unavailable" });
+  assert.deepEqual(discoveryCuratedState({ ...reading, isError: true, isFetching: false }), { state: "unavailable" });
+  assert.deepEqual(discoveryCuratedState({ ...reading, isError: true, data: [] }), { state: "unavailable" });
+  assert.deepEqual(discoveryCuratedState({ ...reading, data: [], isFetching: false }), { state: "ready", data: [] });
 
   const curatedEvent = { title: "Holiday Village Market", address: "Centennial Park, 725 SW Evergreen Ave, Redmond, OR",
     startAt: `${date}T10:00:00`, status: "cancelled" };

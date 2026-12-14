@@ -4,6 +4,18 @@ import { DISCOVERY_ZONE, discoveryInstant, publicSourceUrl, type DiscoveryListin
 
 export type DiscoveryLocation = "redmond" | "nearby" | "regional" | "all";
 
+export function discoveryCuratedState<T>(query: {
+  data: T | undefined;
+  isError: boolean;
+  isPaused: boolean;
+  isFetching: boolean;
+}): { state: "ready"; data: T } | { state: "loading" } | { state: "unavailable" } {
+  // Missing curated data cannot confirm that a public listing is not a duplicate or cancellation.
+  if (query.isError || query.isPaused) return { state: "unavailable" };
+  if (query.data !== undefined) return { state: "ready", data: query.data };
+  return { state: query.isFetching ? "loading" : "unavailable" };
+}
+
 const pacificCalendar = new Intl.DateTimeFormat("en-US", {
   timeZone: DISCOVERY_ZONE, year: "numeric", month: "2-digit", day: "2-digit",
 });

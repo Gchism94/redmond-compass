@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Compass, ExternalLink, MapPin } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { Button, Card, EmptyState, SegmentedToggle, Thumb } from "@/components";
+import { Button, Card, EmptyState, ErrorState, SegmentedToggle, Thumb } from "@/components";
 import { ScreenHeader } from "@/components/layout/ScreenHeader";
 import { RouteFallback } from "@/components/layout/RouteFallback";
 import { useBusinesses, useEvents, useResources } from "@/data/queries";
@@ -12,7 +12,7 @@ import {
   DISCOVERY_STALE_MS, DISCOVERY_ZONE, discoveryArtwork, loadDiscoverySnapshot, type DiscoveryListing,
 } from "./discoveryFeed";
 import {
-  discoveryLocationFilter, discoveryTimes, matchesCuratedEvent, matchesCuratedService,
+  discoveryCuratedState, discoveryLocationFilter, discoveryTimes, matchesCuratedEvent, matchesCuratedService,
   visibleDiscoveryEvent, type DiscoveryLocation,
 } from "./discoveryListings";
 
@@ -99,15 +99,31 @@ export function DiscoveryScreen() {
 function DiscoveryEvents({ items, from }: { items: DiscoveryListing[]; from: string }) {
   // Include cancelled occurrences so the feed cannot replace a curated cancellation.
   const curated = useEvents({ includePast: true, from: `${from}T00:00:00Z` });
-  if (curated.isLoading) return <RouteFallback />;
-  return <DiscoveryGrid items={items.filter((item) => !curated.data?.some((event) => matchesCuratedEvent(item, event)))} />;
+  const checked = discoveryCuratedState(curated);
+  if (checked.state === "loading") return <RouteFallback />;
+  if (checked.state === "unavailable") return <CuratedUnavailable retry={() => { void curated.refetch(); }} />;
+  return <DiscoveryGrid items={items.filter((item) => !checked.data.some((event) => matchesCuratedEvent(item, event)))} />;
 }
 
 function DiscoveryServices({ items }: { items: DiscoveryListing[] }) {
   const resources = useResources();
   const businesses = useBusinesses();
-  if (resources.isLoading || businesses.isLoading) return <RouteFallback />;
-  return <DiscoveryGrid items={items.filter((item) => !matchesCuratedService(item, resources.data ?? [], businesses.data?.items ?? []))} />;
+  const checkedResources = discoveryCuratedState(resources);
+  const checkedBusinesses = discoveryCuratedState(businesses);
+  if (checkedResources.state === "unavailable" || checkedBusinesses.state === "unavailable") {
+    return <CuratedUnavailable retry={() => {
+      if (checkedResources.state === "unavailable") void resources.refetch();
+      if (checkedBusinesses.state === "unavailable") void businesses.refetch();
+    }} />;
+  }
+  if (checkedResources.state === "loading" || checkedBusinesses.state === "loading") return <RouteFallback />;
+  return <DiscoveryGrid items={items.filter((item) => !matchesCuratedService(item, checkedResources.data, checkedBusinesses.data.items))} />;
+}
+
+function CuratedUnavailable({ retry }: { retry: () => void }) {
+  const { t } = useI18n();
+  return <ErrorState title={t("discovery.unavailable")} message={t("discovery.curatedUnavailable")}
+    retryLabel={t("discovery.retry")} onRetry={retry} />;
 }
 
 function DiscoveryGrid({ items }: { items: DiscoveryListing[] }) {
